@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runner 3D PS3 - Bilheteria &amp; Maracanã</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Trebuchet MS", Arial, Helvetica, sans-serif; user-select: none; }
+    body { overflow: hidden; background: #0b0e1a; color: #fff; }
+
+    /* Modal de Bilheteria do Maracanã */
+    #bilheteria-modal {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at top, rgba(30, 46, 98, 0.86), rgba(7, 11, 24, 0.94));
+      backdrop-filter: blur(8px);
+    }
+    .ticket-card {
+      width: 100%; max-width: 450px;
+      background: linear-gradient(180deg, #1a2754 0%, #0e152e 100%);
+      border: 3px solid #ffd43b;
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 10px 0 #8a6400, 0 20px 40px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .ticket-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.2); padding-bottom: 10px;
+    }
+    .ticket-title { font-size: 19px; font-weight: 900; color: #ffd43b; letter-spacing: 0.4px; }
+    .ticket-tag {
+      background: rgba(255, 59, 92, 0.22); border: 1.5px solid #ff6b81;
+      color: #ffa8b5; font-size: 11px; font-weight: 900;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .ticket-box {
+      background: rgba(8, 13, 28, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 14px;
+    }
+    .ticket-row { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; }
+    .saldo-insuficiente { color: #ff6b81; }
+    .preco-bilhete { color: #ffd43b; }
+    .alerta-saldo {
+      background: rgba(255, 71, 87, 0.16);
+      border-left: 4px solid #ff4757;
+      padding: 10px 12px; border-radius: 8px;
+      font-size: 13px; line-height: 1.35; color: #ffe3e6; font-weight: 700;
+    }
+    .btn-comprar {
+      padding: 12px 16px; border-radius: 14px;
+      border: 2px solid #ffd43b;
+      background: linear-gradient(180deg, #ff3b5c 0%, #c8102e 100%);
+      color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 4px 0 #7f1d1d;
+    }
+    .btn-comprar:hover { filter: brightness(1.08); }
+    .btn-correr-maracana {
+      padding: 13px 16px; border-radius: 14px;
+      border: 2px solid #7dd3fc;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 4px 0 #0c4a6e;
+    }
+    .btn-correr-maracana:hover { filter: brightness(1.08); }
+
+    /* Topo estilo Subway Surfers */
+    #hud-top {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      pointer-events: none; z-index: 10;
+    }
+    .runners-panel {
+      pointer-events: auto;
+      display: flex; flex-direction: column; gap: 6px;
+      background: rgba(10, 16, 36, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 16px; padding: 8px 10px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+    .runners-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.8px;
+      text-transform: uppercase; color: #93c5fd; padding-left: 2px;
+    }
+    .runners-list { display: flex; gap: 6px; flex-wrap: wrap; }
+    .runner-btn {
+      padding: 6px 10px; border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(24, 34, 68, 0.9); color: #f8fafc;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s, filter 0.15s, border-color 0.15s;
+    }
+    .runner-btn:hover { transform: translateY(-1px); filter: brightness(1.12); }
+    .runner-btn.active {
+      background: linear-gradient(180deg, #ff3b5c 0%, #c8102e 100%);
+      border-color: #ffe066; color: #fff;
+    }
+
+    .score-center {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .score-main {
+      background: linear-gradient(180deg, rgba(17, 28, 64, 0.88) 0%, rgba(9, 15, 36, 0.92) 100%);
+      border: 3px solid #ffd43b;
+      border-radius: 18px; padding: 8px 24px;
+      box-shadow: 0 5px 0 #996f00, 0 10px 24px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .score-main .num {
+      font-size: 32px; font-weight: 900; line-height: 1.05;
+      color: #ffd43b; text-shadow: 0 2px 0 #664400;
+    }
+    .score-main .tag {
+      font-size: 10px; font-weight: 900; letter-spacing: 1.2px;
+      color: #e2e8f0; text-transform: uppercase;
+    }
+    .pills-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .pill-stat {
+      background: rgba(11, 18, 42, 0.84);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px; padding: 4px 12px;
+      font-size: 13px; font-weight: 800; color: #fff;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .pill-stat.coins { border-color: #fcc419; color: #ffe066; }
+    .pill-stat.record { border-color: #38bdf8; color: #7dd3fc; }
+    .pill-stat.ticket { border-color: #4ade80; color: #86efac; }
+
+    .right-panel {
+      pointer-events: auto;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+    .lang-row { display: flex; gap: 5px; }
+    .lang-btn {
+      padding: 5px 9px; border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 48, 0.88); color: #e2e8f0;
+      font-size: 11px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .lang-btn.active {
+      background: linear-gradient(180deg, #ffd43b 0%, #f59f00 100%);
+      border-color: #fff3bf; color: #111827;
+    }
+    .mini-badge {
+      background: rgba(11, 18, 42, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px; padding: 6px 12px;
+      font-size: 12px; font-weight: 800; color: #e2e8f0;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+    .audio-btn {
+      cursor: pointer; background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #93c5fd; color: #fff;
+    }
+    .audio-btn.muted { background: linear-gradient(180deg, #475569 0%, #334155 100%); border-color: #94a3b8; }
+
+    #power-dock {
+      position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px; align-items: center; z-index: 10;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .pwr-card {
+      position: relative; overflow: hidden;
+      min-width: 128px; padding: 8px 12px 10px;
+      border-radius: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, rgba(22, 33, 72, 0.9) 0%, rgba(11, 17, 38, 0.94) 100%);
+      color: #fff; cursor: pointer; text-align: left;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .pwr-card:hover { transform: translateY(-2px); }
+    .pwr-card.active {
+      border-color: #38bdf8;
+      box-shadow: 0 4px 0 #0369a1, 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+    .pwr-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .pwr-key {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 6px; padding: 1px 6px;
+      font-size: 11px; font-weight: 900; color: #ffd43b;
+    }
+    .pwr-name { font-size: 13px; font-weight: 900; margin-top: 2px; }
+    .pwr-sub { font-size: 10px; color: #cbd5e1; font-weight: 700; }
+    .pwr-bar-bg {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .pwr-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #ffd43b);
+      transition: width 0.06s linear;
+    }
+
+    #dica {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(9, 14, 30, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 14px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; color: #dbeafe; z-index: 10;
+      white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    #overlay {
+      position: fixed; inset: 0; display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: rgba(7, 11, 24, 0.82); backdrop-filter: blur(6px);
+      z-index: 20; text-align: center; padding: 20px;
+    }
+    .go-card {
+      background: linear-gradient(180deg, #1b2854 0%, #101733 100%);
+      border: 3px solid #ff4757; border-radius: 22px;
+      padding: 24px 32px; box-shadow: 0 8px 0 #7f1d1d;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    #overlay h1 {
+      font-size: 36px; font-weight: 900; color: #ff6b81;
+      text-shadow: 0 3px 0 #590d22;
+    }
+    #final-pts { font-size: 16px; font-weight: 800; color: #ffe066; }
+    #btn-restart {
+      margin-top: 4px; padding: 12px 26px; font-size: 16px; font-weight: 900;
+      border: 2px solid #ffe066; border-radius: 14px;
+      background: linear-gradient(180deg, #ff3b5c 0%, #c8102e 100%);
+      color: #fff; cursor: pointer; box-shadow: 0 4px 0 #7f1d1d;
+    }
+  </style>
+</head>
+<body>
+  <!-- Tela de Bilheteria do Maracanã -->
+  <div id="bilheteria-modal">
+    <div class="ticket-card">
+      <div class="ticket-header">
+        <div class="ticket-title" id="t-title">🎟️ BILHETERIA DO MARACANÃ</div>
+        <div class="ticket-tag" id="t-tag">JOGO HOJE</div>
+      </div>
+
+      <div class="ticket-box">
+        <div class="ticket-row">
+          <span id="t-dest-lbl">Destino:</span>
+          <span id="t-dest-val">🏟️ Estádio do Maracanã</span>
+        </div>
+        <div class="ticket-row">
+          <span id="t-price-lbl">Valor do Bilhete:</span>
+          <span class="preco-bilhete" id="t-price-val">R$ 80,00 (20 🪙)</span>
+        </div>
+        <div class="ticket-row">
+          <span id="t-bal-lbl">Seu Saldo Atual:</span>
+          <span class="saldo-insuficiente" id="t-bal-val">R$ 25,00 (Faltam 15 🪙)</span>
+        </div>
+      </div>
+
+      <div class="alerta-saldo" id="status-bilheteria">
+        O dinheiro não bateu na bilheteria! Corra até o Maracanã desviando dos obstáculos e pegando moedas para juntar o valor do bilhete.
+      </div>
+
+      <button class="btn-comprar" id="btn-tentar-comprar">💳 TENTAR PAGAR AGORA</button>
+      <button class="btn-correr-maracana" id="btn-ir-maracana">🏃 CORRER PARA O MARACANÃ!</button>
+    </div>
+  </div>
+
+  <div id="hud-top">
+    <div class="runners-panel">
+      <div class="runners-label" id="hud-runners-lbl">Corredores [C]</div>
+      <div class="runners-list" id="skins-bar">
+        <button class="runner-btn active" data-skin="flamengo">FLA #11</button>
+        <button class="runner-btn" data-skin="cruzeiro">CRU #10</button>
+        <button class="runner-btn" data-skin="sport">SPT #87</button>
+        <button class="runner-btn" data-skin="internacional">INT #10</button>
+      </div>
+    </div>
+
+    <div class="score-center">
+      <div class="score-main">
+        <div class="tag" id="hud-score-tag">Rumo ao Maracanã</div>
+        <div class="num" id="pts">0</div>
+      </div>
+      <div class="pills-row">
+        <div class="pill-stat coins">🪙 <span id="coins">0</span></div>
+        <div class="pill-stat ticket" id="meta-bilhete">🎟️ Falta: 15 🪙</div>
+        <div class="pill-stat record">🏆 <span id="rec">0</span></div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="lang-row">
+        <button class="lang-btn active" data-lang="pt">PT</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+      </div>
+      <div class="mini-badge">⚡ <span id="vel">1.0x</span></div>
+      <button class="mini-badge audio-btn" id="btn-som">🔊 Som [M]</button>
+      <div class="mini-badge" id="audio-status">44.1 kHz</div>
+    </div>
+  </div>
+
+  <div id="power-dock">
+    <button class="pwr-card" id="btn-skate">
+      <div class="pwr-top"><span>🛹</span><span class="pwr-key">1</span></div>
+      <div class="pwr-name" id="pwr-skate-name">Skate Voador</div>
+      <div class="pwr-sub" id="lbl-skate">Pronto</div>
+      <div class="pwr-bar-bg"><div class="pwr-bar-fill" id="bar-skate"></div></div>
+    </button>
+
+    <button class="pwr-card" id="btn-ima">
+      <div class="pwr-top"><span>🧲</span><span class="pwr-key">2</span></div>
+      <div class="pwr-name" id="pwr-ima-name">Ímã</div>
+      <div class="pwr-sub" id="lbl-ima">Pronto</div>
+      <div class="pwr-bar-bg"><div class="pwr-bar-fill" id="bar-ima"></div></div>
+    </button>
+
+    <button class="pwr-card" id="btn-dobro">
+      <div class="pwr-top"><span>✨</span><span class="pwr-key">3</span></div>
+      <div class="pwr-name" id="pwr-dobro-name">2x Moedas</div>
+      <div class="pwr-sub" id="lbl-dobro">Pronto</div>
+      <div class="pwr-bar-bg"><div class="pwr-bar-fill" id="bar-dobro"></div></div>
+    </button>
+  </div>
+
+  <div id="overlay">
+    <div class="go-card">
+      <h1 id="go-title">FIM DE JOGO</h1>
+      <p id="final-pts">Pontuação: 0 • Moedas: 0</p>
+      <button id="btn-restart">CORRER NOVAMENTE [ESPAÇO]</button>
+    </div>
+  </div>
+
+  <div id="dica">A/D ou Setas: Faixas • W/Espaço: Pular • S/Baixo: Slide • 1/2/3: Power-Ups • C: Clube • M: Som</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    // --- IDIOMAS (PT / EN / ES) ---
+    const I18N = {
+      pt: {
+        htmlLang: 'pt-BR',
+        tTitle: '🎟️ BILHETERIA DO MARACANÃ',
+        tTag: 'JOGO HOJE',
+        tDestLbl: 'Destino:',
+        tDestVal: '🏟️ Estádio do Maracanã',
+        tPriceLbl: 'Valor do Bilhete:',
+        tPriceVal: 'R$ 80,00 (20 🪙)',
+        tBalLbl: 'Seu Saldo Atual:',
+        tBalVal: (faltam) => `R$ 25,00 (Faltam ${faltam} 🪙)`,
+        tAlertInitial: 'O dinheiro não bateu na bilheteria! Corra até o Maracanã desviando dos obstáculos e pegando moedas para juntar o valor do bilhete.',
+        tAlertRejected: 'Saldo recusado (R$ 25,00 / R$ 80,00)! Pegue o caminho correndo até o Maracanã e colete 15 moedas na pista.',
+        btnPay: '💳 TENTAR PAGAR AGORA',
+        btnRun: '🏃 CORRER PARA O MARACANÃ!',
+        runnersLbl: 'Corredores [C]',
+        scoreTag: 'Rumo ao Maracanã',
+        missingCoins: (faltam) => `🎟️ Falta: ${faltam} 🪙`,
+        ticketGot: '🎟️ Bilhete Garantido!',
+        ticketGotBonus: '🎟️ Bilhete Garantido! (+50)',
+        soundOn: '🔊 Som [M]',
+        soundOff: '🔇 Mudo [M]',
+        skateName: 'Skate Voador',
+        imaName: 'Ímã',
+        dobroName: '2x Moedas',
+        ready: 'Pronto',
+        goTitle: 'FIM DE JOGO',
+        finalSummary: (pts, coins) => `Pontuação: ${pts} • Moedas: ${coins}`,
+        restart: 'CORRER NOVAMENTE [ESPAÇO]',
+        tip: 'A/D ou Setas: Faixas • W/Espaço: Pular • S/Baixo: Slide • 1/2/3: Power-Ups • C: Clube • M: Som',
+        audioFallback: '44.1 kHz • Fallback',
+        audioPlaying: (nome) => `${nome} • 44.1 kHz`
+      },
+      en: {
+        htmlLang: 'en',
+        tTitle: '🎟️ MARACANÃ BOX OFFICE',
+        tTag: 'MATCHDAY',
+        tDestLbl: 'Destination:',
+        tDestVal: '🏟️ Maracanã Stadium',
+        tPriceLbl: 'Ticket Price:',
+        tPriceVal: '$80.00 (20 🪙)',
+        tBalLbl: 'Current Balance:',
+        tBalVal: (faltam) => `$25.00 (${faltam} 🪙 short)`,
+        tAlertInitial: "You don't have enough cash at the ticket booth! Run toward Maracanã dodging obstacles and collecting coins to afford the ticket.",
+        tAlertRejected: 'Payment declined ($25.00 / $80.00)! Hit the run to Maracanã and collect 15 coins on the track.',
+        btnPay: '💳 TRY PAYING NOW',
+        btnRun: '🏃 RUN TO MARACANÃ!',
+        runnersLbl: 'Runners [C]',
+        scoreTag: 'Road to Maracanã',
+        missingCoins: (faltam) => `🎟️ Need: ${faltam} 🪙`,
+        ticketGot: '🎟️ Ticket Secured!',
+        ticketGotBonus: '🎟️ Ticket Secured! (+50)',
+        soundOn: '🔊 Sound [M]',
+        soundOff: '🔇 Muted [M]',
+        skateName: 'Hoverboard',
+        imaName: 'Magnet',
+        dobroName: '2x Coins',
+        ready: 'Ready',
+        goTitle: 'GAME OVER',
+        finalSummary: (pts, coins) => `Score: ${pts} • Coins: ${coins}`,
+        restart: 'RUN AGAIN [SPACE]',
+        tip: 'A/D or Arrows: Lanes • W/Space: Jump • S/Down: Slide • 1/2/3: Power-Ups • C: Club • M: Sound',
+        audioFallback: '44.1 kHz • Fallback',
+        audioPlaying: (nome) => `${nome} • 44.1 kHz`
+      },
+      es: {
+        htmlLang: 'es',
+        tTitle: '🎟️ TAQUILLA DEL MARACANÁ',
+        tTag: 'PARTIDO HOY',
+        tDestLbl: 'Destino:',
+        tDestVal: '🏟️ Estadio Maracaná',
+        tPriceLbl: 'Precio del Boleto:',
+        tPriceVal: '$80.00 (20 🪙)',
+        tBalLbl: 'Saldo Actual:',
+        tBalVal: (faltam) => `$25.00 (Faltan ${faltam} 🪙)`,
+        tAlertInitial: '¡No alcanzaste el dinero en la taquilla! Corre hacia el Maracaná esquivando obstáculos y recogiendo monedas para completar el boleto.',
+        tAlertRejected: '¡Saldo insuficiente ($25.00 / $80.00)! Sal corriendo al Maracaná y reúne 15 monedas en la pista.',
+        btnPay: '💳 INTENTAR PAGAR AHORA',
+        btnRun: '🏃 ¡CORRER AL MARACANÁ!',
+        runnersLbl: 'Corredores [C]',
+        scoreTag: 'Rumbo al Maracaná',
+        missingCoins: (faltam) => `🎟️ Faltan: ${faltam} 🪙`,
+        ticketGot: '🎟️ ¡Boleto Listo!',
+        ticketGotBonus: '🎟️ ¡Boleto Listo! (+50)',
+        soundOn: '🔊 Sonido [M]',
+        soundOff: '🔇 Silencio [M]',
+        skateName: 'Patín Volador',
+        imaName: 'Imán',
+        dobroName: '2x Monedas',
+        ready: 'Listo',
+        goTitle: 'FIN DEL JUEGO',
+        finalSummary: (pts, coins) => `Puntos: ${pts} • Monedas: ${coins}`,
+        restart: 'CORRER DE NUEVO [ESPACIO]',
+        tip: 'A/D o Flechas: Carriles • W/Espacio: Saltar • S/Abajo: Deslizar • 1/2/3: Power-Ups • C: Club • M: Sonido',
+        audioFallback: '44.1 kHz • Fallback',
+        audioPlaying: (nome) => `${nome} • 44.1 kHz`
+      }
+    };
+
+    let idiomaAtual = 'pt';
+    let alertaRejeitadoAtivo = false;
+    let nomeAudioCarregado = null;
+
+    // --- ÁUDIO 44.1 kHz (Dezembro de 81) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let somAtivo = true;
+    let audioElement = null;
+    const btnSom = document.getElementById('btn-som');
+
+    function atualizarStatusAudioTexto() {
+      const t = I18N[idiomaAtual];
+      document.getElementById('audio-status').textContent = nomeAudioCarregado
+        ? t.audioPlaying(nomeAudioCarregado)
+        : t.audioFallback;
+    }
+
+    function atualizarBotaoSom() {
+      const t = I18N[idiomaAtual];
+      btnSom.textContent = somAtivo ? t.soundOn : t.soundOff;
+      btnSom.classList.toggle('muted', !somAtivo);
+    }
+
+    function alternarSom() {
+      somAtivo = !somAtivo;
+      if (audioElement) audioElement.muted = !somAtivo;
+      atualizarBotaoSom();
+    }
+
+    btnSom.addEventListener('click', () => {
+      iniciarAudio44100();
+      alternarSom();
+    });
+
+    function iniciarAudio44100() {
+      if (!audioCtx) audioCtx = new AudioCtx({ sampleRate: 44100 });
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!audioElement) {
+        audioElement = new Audio();
+        audioElement.loop = true;
+        audioElement.volume = 0.55;
+        audioElement.muted = !somAtivo;
+        const fontes = ['assets/dezembro_de_81.wav', 'assets/dezembro_de_81.ogg'];
+        let idx = 0;
+        const tentarFonte = () => {
+          if (idx >= fontes.length) {
+            atualizarStatusAudioTexto();
+            return;
+          }
+          audioElement.src = fontes[idx++];
+          audioElement.play().then(() => {
+            nomeAudioCarregado = audioElement.src.split('/').pop();
+            atualizarStatusAudioTexto();
+          }).catch(tentarFonte);
+        };
+        tentarFonte();
+      }
+    }
+
+    function tocarEfeito(freqIni, freqFim, dur = 0.12, tipo = 'triangle', volume = 0.14) {
+      if (!somAtivo) return;
+      iniciarAudio44100();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = tipo;
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(freqIni, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqFim), now + dur);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function tocarSomMoeda(dobrado = false) {
+      if (!somAtivo) return;
+      iniciarAudio44100();
+      const now = audioCtx.currentTime;
+      const notas = dobrado ? [987.77, 1318.51, 1567.98] : [987.77, 1318.51];
+      notas.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const inicio = now + i * 0.05;
+        osc.frequency.setValueAtTime(freq, inicio);
+        gain.gain.setValueAtTime(0.14, inicio);
+        gain.gain.exponentialRampToValueAtTime(0.001, inicio + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(inicio);
+        osc.stop(inicio + 0.15);
+      });
+    }
+
+    function tocarSomPowerUp() {
+      if (!somAtivo) return;
+      iniciarAudio44100();
+      const now = audioCtx.currentTime;
+      [440, 587.33, 880].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const t = now + i * 0.05;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.14, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.15);
+      });
+    }
+
+    // --- CENA 3D (ESTILO PS3) ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131933);
+    scene.fog = new THREE.FogExp2(0x131933, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 5.2, 9.5);
+    camera.lookAt(0, 1.5, -8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    document.body.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0x8fa8ff, 0x1b2a1f, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff2d6, 1.8);
+    dirLight.position.set(8, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 45;
+    const d = 14;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const luzCarnaval = new THREE.PointLight(0xff2e88, 2.2, 26);
+    luzCarnaval.position.set(-5, 6, -10);
+    scene.add(luzCarnaval);
+
+    const FAIXAS_X = [-3.2, 0, 3.2];
+    const pistaGeo = new THREE.BoxGeometry(11, 0.4, 120);
+    const pistaMat = new THREE.MeshStandardMaterial({ color: 0x1e2640, roughness: 0.45, metalness: 0.25 });
+    const pista = new THREE.Mesh(pistaGeo, pistaMat);
+    pista.position.set(0, -0.2, -45);
+    pista.receiveShadow = true;
+    scene.add(pista);
+
+    const linhaMat = new THREE.MeshStandardMaterial({ color: 0x6f85c9, roughness: 0.3, metalness: 0.5 });
+    [-1.6, 1.6].forEach((lx) => {
+      const linha = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 120), linhaMat);
+      linha.position.set(lx, 0.02, -45);
+      scene.add(linha);
+    });
+
+    const coresFesta = [0xffd43b, 0x00d67d, 0xff2e88, 0x339af0, 0xff7b00];
+    const postes = [];
+    for (let i = 0; i < 8; i++) {
+      const zPos = -i * 12;
+      [-5.2, 5.2].forEach((sideX, sIdx) => {
+        const poste = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.18, 6.5, 10),
+          new THREE.MeshStandardMaterial({ color: 0x2c3554, roughness: 0.4, metalness: 0.7 })
+        );
+        poste.position.set(sideX, 3.25, zPos);
+        poste.castShadow = true;
+        scene.add(poste);
+
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 12, 12),
+          new THREE.MeshStandardMaterial({
+            color: coresFesta[(i + sIdx) % coresFesta.length],
+            emissive: coresFesta[(i + sIdx) % coresFesta.length],
+            emissiveIntensity: 0.85,
+            roughness: 0.2
+          })
+        );
+        lamp.position.set(sideX, 6.6, zPos);
+        scene.add(lamp);
+        postes.push({ poste, lamp });
+      });
+    }
+
+    // --- SKINS DOS 4 CLUBES ---
+    const CLUBES = {
+      flamengo: {
+        nome: 'Flamengo', numero: '11', calcao: 0x151722,
+        desenharCamisa(ctx, w, h) {
+          const faixas = 8, fh = h / faixas;
+          for (let i = 0; i < faixas; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#d21423' : '#121216';
+            ctx.fillRect(0, i * fh, w, fh + 1);
+          }
+          ctx.fillStyle = '#f5f5f8';
+          ctx.fillRect(0, 0, w, 14);
+          ctx.fillRect(0, h - 14, w, 14);
+        }
+      },
+      cruzeiro: {
+        nome: 'Cruzeiro', numero: '10', calcao: 0xffffff,
+        desenharCamisa(ctx, w, h) {
+          ctx.fillStyle = '#0047ab';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, 14);
+          ctx.fillRect(0, h - 14, w, 14);
+          for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            ctx.arc(46 + i * 41, 42, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      },
+      sport: {
+        nome: 'Sport Recife', numero: '87', calcao: 0x141418,
+        desenharCamisa(ctx, w, h) {
+          const faixas = 9, fh = h / faixas;
+          const cores = ['#d91b24', '#ffd400', '#121216'];
+          for (let i = 0; i < faixas; i++) {
+            ctx.fillStyle = cores[i % cores.length];
+            ctx.fillRect(0, i * fh, w, fh + 1);
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, 12);
+        }
+      },
+      internacional: {
+        nome: 'Internacional', numero: '10', calcao: 0xffffff,
+        desenharCamisa(ctx, w, h) {
+          ctx.fillStyle = '#d80b2a';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, 16);
+          ctx.fillRect(0, h - 16, w, 16);
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.fillRect(w * 0.36, 0, w * 0.28, h);
+        }
+      }
+    };
+
+    const ordemClubes = Object.keys(CLUBES);
+    let clubeAtual = 'flamengo';
+
+    function criarTexturaClube(chave) {
+      const clube = CLUBES[chave];
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      clube.desenharCamisa(ctx, canvas.width, canvas.height);
+
+      ctx.font = 'bold 104px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#0e111a';
+      ctx.fillText(clube.numero, canvas.width / 2 + 4, canvas.height / 2 + 8);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(clube.numero, canvas.width / 2, canvas.height / 2 + 4);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const texturasClubes = {};
+    ordemClubes.forEach((k) => { texturasClubes[k] = criarTexturaClube(k); });
+
+    const jogadorGroup = new THREE.Group();
+    const camisaMat = new THREE.MeshStandardMaterial({ map: texturasClubes.flamengo, roughness: 0.35, metalness: 0.15 });
+    const peleMat = new THREE.MeshStandardMaterial({ color: 0xc6865c, roughness: 0.6 });
+    const calcaoMat = new THREE.MeshStandardMaterial({ color: CLUBES.flamengo.calcao, roughness: 0.5 });
+
+    const tronco = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.65), camisaMat);
+    tronco.position.y = 1.65; tronco.castShadow = true;
+    const cabeca = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), peleMat);
+    cabeca.position.y = 2.75; cabeca.castShadow = true;
+    const pernaEsq = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.45), calcaoMat);
+    pernaEsq.position.set(-0.28, 0.5, 0); pernaEsq.castShadow = true;
+    const pernaDir = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.45), calcaoMat);
+    pernaDir.position.set(0.28, 0.5, 0); pernaDir.castShadow = true;
+    const bracoEsq = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), peleMat);
+    bracoEsq.position.set(-0.78, 1.75, 0); bracoEsq.castShadow = true;
+    const bracoDir = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.32), peleMat);
+    bracoDir.position.set(0.78, 1.75, 0); bracoDir.castShadow = true;
+    jogadorGroup.add(tronco, cabeca, pernaEsq, pernaDir, bracoEsq, bracoDir);
+
+    const skateGroup = new THREE.Group();
+    const prancha = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.14, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x0077aa, emissiveIntensity: 0.65, roughness: 0.2, metalness: 0.8 })
+    );
+    prancha.castShadow = true;
+    skateGroup.add(prancha);
+    [-0.65, 0.65].forEach((zRoda) => {
+      [-0.36, 0.36].forEach((xRoda) => {
+        const jato = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.15, 0.18, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffd43b, emissive: 0xff8800, emissiveIntensity: 0.9 })
+        );
+        jato.position.set(xRoda, -0.1, zRoda);
+        skateGroup.add(jato);
+      });
+    });
+    skateGroup.position.set(0, 0.12, 0); skateGroup.visible = false;
+    jogadorGroup.add(skateGroup);
+
+    const anelIma = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.05, 10, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
+    );
+    anelIma.rotation.x = Math.PI / 2; anelIma.position.y = 1.4; anelIma.visible = false;
+    jogadorGroup.add(anelIma);
+
+    scene.add(jogadorGroup);
+
+    function aplicarClube(chave) {
+      if (!CLUBES[chave]) return;
+      clubeAtual = chave;
+      camisaMat.map = texturasClubes[chave];
+      camisaMat.needsUpdate = true;
+      calcaoMat.color.setHex(CLUBES[chave].calcao);
+      document.querySelectorAll('#skins-bar .runner-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.skin === chave);
+      });
+    }
+
+    document.querySelectorAll('#skins-bar .runner-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        iniciarAudio44100();
+        aplicarClube(btn.dataset.skin);
+      });
+    });
+
+    const confetes = [];
+    const confGeo = new THREE.BoxGeometry(0.18, 0.04, 0.12);
+    for (let i = 0; i < 65; i++) {
+      const cor = coresFesta[i % coresFesta.length];
+      const mat = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.4, metalness: 0.3 });
+      const m = new THREE.Mesh(confGeo, mat);
+      m.position.set((Math.random() - 0.5) * 14, Math.random() * 10 + 1, -Math.random() * 55);
+      scene.add(m);
+      confetes.push({ mesh: m, velY: 1.5 + Math.random() * 2.5, rot: Math.random() * 4 });
+    }
+
+    const obstaculos = [];
+    const obsBaixoMat = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.35, metalness: 0.4 });
+    const obsAltoMat = new THREE.MeshStandardMaterial({ color: 0xffa928, roughness: 0.35, metalness: 0.4 });
+    const suporteMat = new THREE.MeshStandardMaterial({ color: 0x8fa0c9, roughness: 0.4, metalness: 0.7 });
+
+    function spawnObstaculo() {
+      const faixa = Math.floor(Math.random() * 3);
+      const tipo = Math.random() < 0.65 ? 'baixo' : 'alto';
+      const group = new THREE.Group();
+      group.position.set(FAIXAS_X[faixa], 0, -65);
+
+      if (tipo === 'baixo') {
+        const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.05, 1.1), obsBaixoMat);
+        bloco.position.y = 0.525; bloco.castShadow = true;
+        group.add(bloco);
+      } else {
+        const placa = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 0.8), obsAltoMat);
+        placa.position.y = 2.05; placa.castShadow = true;
+        const posteE = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 8), suporteMat);
+        posteE.position.set(-0.9, 1.3, 0);
+        const posteD = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 8), suporteMat);
+        posteD.position.set(0.9, 1.3, 0);
+        group.add(placa, posteE, posteD);
+      }
+
+      scene.add(group);
+      obstaculos.push({ group, faixa, tipo, contado: false });
+    }
+
+    const moedas = [];
+    const moedaGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.12, 24);
+    moedaGeo.rotateX(Math.PI / 2);
+    const moedaMat = new THREE.MeshStandardMaterial({
+      color: 0xffd43b, emissive: 0x664d00, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.85
+    });
+
+    function spawnLinhaMoedas() {
+      const faixa = Math.floor(Math.random() * 3);
+      const noAr = Math.random() < 0.35;
+      const alturaY = noAr ? 2.1 : 1.0;
+      const qtd = 3;
+
+      for (let i = 0; i < qtd; i++) {
+        const zPos = -65 - i * 2.4;
+        const conflito = obstaculos.some(
+          (o) => o.faixa === faixa && Math.abs(o.group.position.z - zPos) < 2.2
+        );
+        if (conflito) continue;
+
+        const mesh = new THREE.Mesh(moedaGeo, moedaMat);
+        mesh.position.set(FAIXAS_X[faixa], alturaY, zPos);
+        mesh.castShadow = true;
+        scene.add(mesh);
+        moedas.push({ mesh });
+      }
+    }
+
+    // --- BILHETERIA, ESTADO, CONTROLES E POWER-UPS ---
+    const META_MOEDAS_BILHETE = 15;
+    const DURACAO_SKATE = 9.0;
+    const DURACAO_IMA = 10.0;
+    const DURACAO_DOBRO = 10.0;
+
+    let naBilheteria = true;
+    let bilheteComprado = false;
+    let faixaAtual = 1;
+    let jogadorY = 0;
+    let velY = 0;
+    let noChao = true;
+    let slideTimer = 0;
+    let bufferPulo = 0;
+    let bufferSlide = 0;
+    let cicloCorrida = 0;
+    let spawnObsTimer = 0.6;
+    let spawnMoedaTimer = 0.9;
+    let velocidade = 16;
+    let pontos = 0;
+    let moedasColetadas = 0;
+    let recorde = Number(localStorage.getItem('runner_ps3_rec') || 0);
+    let gameOver = false;
+
+    let tempoSkate = 0;
+    let tempoIma = 0;
+    let tempoDobro = 0;
+    let invulneravelTimer = 0;
+
+    const modalBilheteria = document.getElementById('bilheteria-modal');
+    const statusBilheteria = document.getElementById('status-bilheteria');
+    const metaBilheteEl = document.getElementById('meta-bilhete');
+    const btnSkate = document.getElementById('btn-skate');
+    const btnIma = document.getElementById('btn-ima');
+    const btnDobro = document.getElementById('btn-dobro');
+    const lblSkate = document.getElementById('lbl-skate');
+    const lblIma = document.getElementById('lbl-ima');
+    const lblDobro = document.getElementById('lbl-dobro');
+    const barSkate = document.getElementById('bar-skate');
+    const barIma = document.getElementById('bar-ima');
+    const barDobro = document.getElementById('bar-dobro');
+
+    document.getElementById('rec').textContent = recorde;
+
+    function atualizarStatusBilheteHUD() {
+      const t = I18N[idiomaAtual];
+      const faltam = Math.max(0, META_MOEDAS_BILHETE - moedasColetadas);
+      document.getElementById('t-bal-val').textContent = t.tBalVal(faltam);
+
+      if (bilheteComprado) {
+        metaBilheteEl.textContent = t.ticketGot;
+        metaBilheteEl.style.borderColor = '#4ade80';
+        metaBilheteEl.style.color = '#86efac';
+      } else {
+        metaBilheteEl.textContent = t.missingCoins(faltam);
+        if (faltam === 0) {
+          bilheteComprado = true;
+          pontos += 50;
+          document.getElementById('pts').textContent = pontos;
+          metaBilheteEl.textContent = t.ticketGotBonus;
+          tocarSomPowerUp();
+        }
+      }
+    }
+
+    function aplicarIdioma(lang) {
+      if (!I18N[lang]) return;
+      idiomaAtual = lang;
+      const t = I18N[lang];
+      document.documentElement.lang = t.htmlLang;
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+
+      document.getElementById('t-title').textContent = t.tTitle;
+      document.getElementById('t-tag').textContent = t.tTag;
+      document.getElementById('t-dest-lbl').textContent = t.tDestLbl;
+      document.getElementById('t-dest-val').textContent = t.tDestVal;
+      document.getElementById('t-price-lbl').textContent = t.tPriceLbl;
+      document.getElementById('t-price-val').textContent = t.tPriceVal;
+      document.getElementById('t-bal-lbl').textContent = t.tBalLbl;
+      statusBilheteria.textContent = alertaRejeitadoAtivo ? t.tAlertRejected : t.tAlertInitial;
+      document.getElementById('btn-tentar-comprar').textContent = t.btnPay;
+      document.getElementById('btn-ir-maracana').textContent = t.btnRun;
+
+      document.getElementById('hud-runners-lbl').textContent = t.runnersLbl;
+      document.getElementById('hud-score-tag').textContent = t.scoreTag;
+      document.getElementById('pwr-skate-name').textContent = t.skateName;
+      document.getElementById('pwr-ima-name').textContent = t.imaName;
+      document.getElementById('pwr-dobro-name').textContent = t.dobroName;
+      document.getElementById('go-title').textContent = t.goTitle;
+      document.getElementById('btn-restart').textContent = t.restart;
+      document.getElementById('dica').textContent = t.tip;
+
+      atualizarBotaoSom();
+      atualizarStatusAudioTexto();
+      atualizarStatusBilheteHUD();
+      atualizarHUDPowerUps();
+      if (gameOver) {
+        document.getElementById('final-pts').textContent = t.finalSummary(pontos, moedasColetadas);
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        iniciarAudio44100();
+        aplicarIdioma(btn.dataset.lang);
+      });
+    });
+
+    function iniciarCorridaMaracana() {
+      iniciarAudio44100();
+      naBilheteria = false;
+      modalBilheteria.style.display = 'none';
+      tocarEfeito(340, 580, 0.14);
+    }
+
+    document.getElementById('btn-tentar-comprar').addEventListener('click', () => {
+      iniciarAudio44100();
+      alertaRejeitadoAtivo = true;
+      tocarEfeito(220, 110, 0.18, 'sawtooth', 0.14);
+      statusBilheteria.textContent = I18N[idiomaAtual].tAlertRejected;
+    });
+
+    document.getElementById('btn-ir-maracana').addEventListener('click', iniciarCorridaMaracana);
+
+    function atualizarRecorde() {
+      if (pontos > recorde) {
+        recorde = pontos;
+        localStorage.setItem('runner_ps3_rec', recorde);
+        document.getElementById('rec').textContent = recorde;
+      }
+    }
+
+    function ativarSkate() {
+      if (gameOver || naBilheteria) return;
+      iniciarAudio44100();
+      tempoSkate = DURACAO_SKATE;
+      noChao = false;
+      velY = Math.max(velY, 6.0);
+      skateGroup.visible = true;
+      tocarSomPowerUp();
+    }
+
+    function ativarIma() {
+      if (gameOver || naBilheteria) return;
+      iniciarAudio44100();
+      tempoIma = DURACAO_IMA;
+      anelIma.visible = true;
+      tocarSomPowerUp();
+    }
+
+    function ativarDobroMoedas() {
+      if (gameOver || naBilheteria) return;
+      iniciarAudio44100();
+      tempoDobro = DURACAO_DOBRO;
+      tocarSomPowerUp();
+    }
+
+    btnSkate.addEventListener('click', ativarSkate);
+    btnIma.addEventListener('click', ativarIma);
+    btnDobro.addEventListener('click', ativarDobroMoedas);
+
+    function atualizarHUDPowerUps() {
+      const prontoTxt = I18N[idiomaAtual].ready;
+      btnSkate.classList.toggle('active', tempoSkate > 0);
+      btnIma.classList.toggle('active', tempoIma > 0);
+      btnDobro.classList.toggle('active', tempoDobro > 0);
+
+      lblSkate.textContent = tempoSkate > 0 ? `${tempoSkate.toFixed(1)}s` : prontoTxt;
+      lblIma.textContent = tempoIma > 0 ? `${tempoIma.toFixed(1)}s` : prontoTxt;
+      lblDobro.textContent = tempoDobro > 0 ? `${tempoDobro.toFixed(1)}s` : prontoTxt;
+
+      barSkate.style.width = `${(tempoSkate / DURACAO_SKATE) * 100}%`;
+      barIma.style.width = `${(tempoIma / DURACAO_IMA) * 100}%`;
+      barDobro.style.width = `${(tempoDobro / DURACAO_DOBRO) * 100}%`;
+    }
+
+    function resetarJogo() {
+      faixaAtual = 1;
+      jogadorGroup.position.set(FAIXAS_X[1], 0, 0);
+      jogadorY = 0; velY = 0; noChao = true;
+      slideTimer = 0; bufferPulo = 0; bufferSlide = 0;
+      spawnObsTimer = 0.5; spawnMoedaTimer = 0.8;
+      velocidade = 16; pontos = 0; moedasColetadas = 0;
+      bilheteComprado = false;
+      tempoSkate = 0; tempoIma = 0; tempoDobro = 0; invulneravelTimer = 0;
+      skateGroup.visible = false; anelIma.visible = false; jogadorGroup.visible = true;
+      gameOver = false;
+
+      obstaculos.forEach((o) => scene.remove(o.group));
+      obstaculos.length = 0;
+      moedas.forEach((m) => scene.remove(m.mesh));
+      moedas.length = 0;
+
+      document.getElementById('pts').textContent = 0;
+      document.getElementById('coins').textContent = 0;
+      document.getElementById('overlay').style.display = 'none';
+      atualizarStatusBilheteHUD();
+      atualizarHUDPowerUps();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      iniciarAudio44100();
+      if (e.code === 'KeyM') {
+        alternarSom();
+        return;
+      }
+      if (e.code === 'KeyC') {
+        const idxAtual = ordemClubes.indexOf(clubeAtual);
+        const proximo = ordemClubes[(idxAtual + 1) % ordemClubes.length];
+        aplicarClube(proximo);
+        tocarEfeito(500, 660, 0.08);
+        return;
+      }
+      if (naBilheteria) {
+        if (e.code === 'Space' || e.code === 'Enter') iniciarCorridaMaracana();
+        return;
+      }
+      if (gameOver) {
+        if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyR') resetarJogo();
+        return;
+      }
+      if (e.code === 'Digit1' || e.code === 'Numpad1') {
+        ativarSkate();
+      } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
+        ativarIma();
+      } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
+        ativarDobroMoedas();
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        faixaAtual = Math.max(0, faixaAtual - 1);
+        tocarEfeito(320, 440, 0.07);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        faixaAtual = Math.min(2, faixaAtual + 1);
+        tocarEfeito(320, 440, 0.07);
+      } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        bufferPulo = 0.14;
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        bufferSlide = 0.14;
+      }
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', resetarJogo);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    aplicarIdioma('pt');
+
+    let ultimoTempo = performance.now();
+
+    function loop(agora) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((agora - ultimoTempo) / 1000, 0.05);
+      ultimoTempo = agora;
+
+      luzCarnaval.position.x = Math.sin(agora * 0.002) * 5;
+      postes.forEach((p, idx) => {
+        const brilho = 0.45 + 0.55 * Math.abs(Math.sin(agora * 0.004 + idx));
+        p.lamp.material.emissiveIntensity = brilho * 1.4;
+      });
+      confetes.forEach((c) => {
+        c.mesh.position.y -= c.velY * dt;
+        c.mesh.rotation.x += c.rot * dt;
+        c.mesh.rotation.y += c.rot * 0.7 * dt;
+        if (c.mesh.position.y < 0.2) {
+          c.mesh.position.y = 10;
+          c.mesh.position.x = (Math.random() - 0.5) * 14;
+        }
+      });
+
+      if (!gameOver && !naBilheteria) {
+        velocidade = Math.min(34, velocidade + dt * 0.35);
+        document.getElementById('vel').textContent = `${(velocidade / 16).toFixed(1)}x`;
+
+        if (tempoSkate > 0) {
+          tempoSkate = Math.max(0, tempoSkate - dt);
+          skateGroup.visible = tempoSkate > 0;
+        }
+        if (tempoIma > 0) {
+          tempoIma = Math.max(0, tempoIma - dt);
+          anelIma.visible = tempoIma > 0;
+          anelIma.rotation.z += 4.5 * dt;
+        }
+        if (tempoDobro > 0) {
+          tempoDobro = Math.max(0, tempoDobro - dt);
+        }
+        if (invulneravelTimer > 0) {
+          invulneravelTimer = Math.max(0, invulneravelTimer - dt);
+          jogadorGroup.visible = Math.floor(invulneravelTimer * 18) % 2 === 0;
+        } else {
+          jogadorGroup.visible = true;
+        }
+        atualizarHUDPowerUps();
+
+        if (bufferPulo > 0) bufferPulo -= dt;
+        if (bufferSlide > 0) bufferSlide -= dt;
+
+        if (bufferPulo > 0 && noChao) {
+          velY = 14.5;
+          noChao = false;
+          slideTimer = 0;
+          bufferPulo = 0;
+          tocarEfeito(260, 560, 0.13);
+        }
+
+        if (bufferSlide > 0 && tempoSkate <= 0) {
+          if (!noChao && velY > -16) velY = -18;
+          slideTimer = 0.55;
+          bufferSlide = 0;
+          tocarEfeito(320, 140, 0.13);
+        } else if (bufferSlide > 0) {
+          bufferSlide = 0;
+        }
+
+        if (slideTimer > 0) slideTimer -= dt;
+
+        const alvoX = FAIXAS_X[faixaAtual];
+        const diffX = alvoX - jogadorGroup.position.x;
+        jogadorGroup.position.x += diffX * Math.min(1, dt * 18);
+
+        if (tempoSkate > 0) {
+          const alturaSkate = 1.45 + Math.sin(agora * 0.008) * 0.15;
+          jogadorY = THREE.MathUtils.lerp(jogadorY, alturaSkate, dt * 10);
+          velY = 0;
+          jogadorGroup.position.y = jogadorY;
+          jogadorGroup.rotation.x = 0;
+          jogadorGroup.rotation.z = -diffX * 0.12;
+          pernaEsq.rotation.x = -0.25;
+          pernaDir.rotation.x = 0.25;
+          bracoEsq.rotation.z = 0.35;
+          bracoDir.rotation.z = -0.35;
+        } else {
+          bracoEsq.rotation.z = 0;
+          bracoDir.rotation.z = 0;
+          velY -= 38 * dt;
+          jogadorY += velY * dt;
+          if (jogadorY <= 0) {
+            jogadorY = 0;
+            velY = 0;
+            noChao = true;
+          }
+          jogadorGroup.position.y = jogadorY;
+          jogadorGroup.rotation.z = -diffX * 0.09;
+
+          if (slideTimer > 0 && noChao) {
+            jogadorGroup.rotation.x = -1.15;
+            jogadorGroup.position.y = 0.45;
+          } else {
+            jogadorGroup.rotation.x = THREE.MathUtils.lerp(jogadorGroup.rotation.x, 0, dt * 15);
+            cicloCorrida += dt * velocidade * 0.85;
+            pernaEsq.rotation.x = Math.sin(cicloCorrida) * 0.85;
+            pernaDir.rotation.x = -Math.sin(cicloCorrida) * 0.85;
+            bracoEsq.rotation.x = -Math.sin(cicloCorrida) * 0.75;
+            bracoDir.rotation.x = Math.sin(cicloCorrida) * 0.75;
+          }
+        }
+
+        spawnObsTimer -= dt;
+        if (spawnObsTimer <= 0) {
+          spawnObstaculo();
+          spawnObsTimer = Math.max(0.45, 1.15 - (velocidade - 16) * 0.035) + Math.random() * 0.25;
+        }
+
+        spawnMoedaTimer -= dt;
+        if (spawnMoedaTimer <= 0) {
+          spawnLinhaMoedas();
+          spawnMoedaTimer = 1.25 + Math.random() * 0.75;
+        }
+
+        const alturaHitbox = (slideTimer > 0 && noChao) ? 1.0 : 2.6;
+        const baseHitbox = jogadorGroup.position.y;
+        const topoHitbox = baseHitbox + alturaHitbox;
+        const centroJogadorY = baseHitbox + alturaHitbox * 0.5;
+
+        for (let i = moedas.length - 1; i >= 0; i--) {
+          const m = moedas[i];
+          m.mesh.position.z += velocidade * dt;
+          m.mesh.rotation.y += 4.2 * dt;
+
+          if (tempoIma > 0) {
+            const distZ = Math.abs(m.mesh.position.z);
+            if (distZ < 14) {
+              m.mesh.position.x = THREE.MathUtils.lerp(m.mesh.position.x, jogadorGroup.position.x, Math.min(1, dt * 11));
+              m.mesh.position.y = THREE.MathUtils.lerp(m.mesh.position.y, centroJogadorY, Math.min(1, dt * 11));
+              m.mesh.position.z = THREE.MathUtils.lerp(m.mesh.position.z, 0, Math.min(1, dt * 7));
+            }
+          }
+
+          const dx = Math.abs(m.mesh.position.x - jogadorGroup.position.x);
+          const dz = Math.abs(m.mesh.position.z);
+          const dy = m.mesh.position.y;
+
+          if (dz < 0.95 && dx < 1.25 && dy >= baseHitbox - 0.35 && dy <= topoHitbox + 0.55) {
+            const dobrado = tempoDobro > 0;
+            const ganhoMoedas = dobrado ? 2 : 1;
+            moedasColetadas += ganhoMoedas;
+            pontos += dobrado ? 10 : 5;
+            document.getElementById('coins').textContent = moedasColetadas;
+            document.getElementById('pts').textContent = pontos;
+            atualizarStatusBilheteHUD();
+            atualizarRecorde();
+            tocarSomMoeda(dobrado);
+            scene.remove(m.mesh);
+            moedas.splice(i, 1);
+            continue;
+          }
+
+          if (m.mesh.position.z > 14) {
+            scene.remove(m.mesh);
+            moedas.splice(i, 1);
+          }
+        }
+
+        for (let i = obstaculos.length - 1; i >= 0; i--) {
+          const obs = obstaculos[i];
+          obs.group.position.z += velocidade * dt;
+
+          if (!obs.contado && obs.group.position.z > 0.6) {
+            obs.contado = true;
+            pontos += 1;
+            document.getElementById('pts').textContent = pontos;
+            atualizarRecorde();
+          }
+
+          if (invulneravelTimer <= 0 && Math.abs(obs.group.position.z) < 0.75 && Math.abs(obs.group.position.x - jogadorGroup.position.x) < 1.15) {
+            let atingiu = false;
+            if (obs.tipo === 'baixo' && baseHitbox < 1.05) {
+              atingiu = true;
+            } else if (obs.tipo === 'alto' && topoHitbox > 1.45) {
+              atingiu = true;
+            }
+
+            if (atingiu) {
+              if (tempoSkate > 0) {
+                tempoSkate = 0;
+                skateGroup.visible = false;
+                invulneravelTimer = 1.2;
+                tocarEfeito(300, 120, 0.2, 'square', 0.14);
+                scene.remove(obs.group);
+                obstaculos.splice(i, 1);
+                continue;
+              } else {
+                gameOver = true;
+                tocarEfeito(180, 55, 0.28, 'sawtooth', 0.16);
+                document.getElementById('final-pts').textContent = I18N[idiomaAtual].finalSummary(pontos, moedasColetadas);
+                document.getElementById('overlay').style.display = 'flex';
+                break;
+              }
+            }
+          }
+
+          if (obs.group.position.z > 14) {
+            scene.remove(obs.group);
+            obstaculos.splice(i, 1);
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
